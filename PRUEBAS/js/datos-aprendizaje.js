@@ -143,13 +143,20 @@ const configuracionLecturas = [
         // El reconocimiento de voz falla mucho con vocales y sílabas sueltas: esas no se mandan a la Clínica como "palabras difíciles"
         const LETRAS_MINIMAS_CLINICA = 4;
         async function registrarErrorPalabra(palabra) {
+            return registrarErroresPalabras([palabra]);
+        }
+        // Registra un conjunto de palabras como errores, incrementando su contador en la base de datos
+        async function registrarErroresPalabras(palabras) {
             const idAlumno = sessionStorage.getItem('id_alumno_activo');
             if (!idAlumno) return;
             const { data } = await _supabase.from('usuarios').select('palabras_dificiles').eq('id_usuario', idAlumno).single();
             let dicc = data?.palabras_dificiles || {};
-            dicc[palabra] = (dicc[palabra] || 0) + 1;
+            new Set(palabras).forEach(palabra => {
+                dicc[palabra] = (dicc[palabra] || 0) + 1;
+            });
             await _supabase.from('usuarios').update({ palabras_dificiles: dicc }).eq('id_usuario', idAlumno);
         }
+        //Mariela
 
         async function removerErrorPalabra(palabra) {
             const idAlumno = sessionStorage.getItem('id_alumno_activo');
@@ -184,9 +191,8 @@ const configuracionLecturas = [
                     tarjeta.className = 'tarjeta-palabra';
                     tarjeta.id = `tarjeta-clinica-${indice}`;
                     tarjeta.innerHTML = `
-                            <span class="tarjeta-palabra-numero" style="color: #EF4444;">⚠️</span>
                             <h3>${palabra}</h3>
-                            <button class="btn-primario" style="background-color: #10B981; box-shadow: 0 4px 0 #059669;" onclick="abrirModalPalabraVozClinica('${palabra}', ${indice})">🎤 Repasar</button>
+                            <button class="btn-primario" onclick="abrirModalPalabraVozClinica('${palabra}', ${indice})">🎤 Repasar</button>
                     `;
                     contenedor.appendChild(tarjeta);
                     hacerHablable(tarjeta.querySelector('h3'), () => palabra);

@@ -253,9 +253,21 @@ async function loginCodigo(tipo) {
                 cambiarPantalla('pantalla-niveles-lectura');
                 return;
             }
-
+             //Registrar palabras no reconocidas en lecturavoz
             const segundosTranscurridos = Math.max(1, (Date.now() - tiempoInicioLectura) / 1000);
             await new Promise(r => setTimeout(r, 700)); 
+            const palabrasFallidas = new Set();
+            palabrasOriginalesArray.forEach((palabra, indice) => {
+                if (palabrasReconocidasSet.has(indice)) return;
+                const palabraLimpia = palabra.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]/gu, '');
+                if (Array.from(palabraLimpia).length >= LETRAS_MINIMAS_CLINICA) {
+                    palabrasFallidas.add(palabraLimpia);
+                }
+            });
+            if (palabrasFallidas.size > 0) {
+                await registrarErroresPalabras([...palabrasFallidas]);
+            }
+            //Mariela
             const precision = Math.round((palabrasReconocidasSet.size / palabrasOriginalesArray.length) * 100);
             const ppm = (segundosTranscurridos / 60) > 0 ? Math.round(palabrasReconocidasSet.size / (segundosTranscurridos / 60)) : 0;
             const idAlumno = sessionStorage.getItem('id_alumno_activo');
